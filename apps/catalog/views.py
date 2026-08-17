@@ -44,6 +44,7 @@ class ProductListView(generics.ListCreateAPIView):
         Product.objects.filter(status=Product.Status.ACTIVE)
         .select_related("category", "brand")
         .prefetch_related("images", "variants")
+        .order_by("-created_at")
     )
     filterset_class = ProductFilter
     search_fields = ["name", "description"]

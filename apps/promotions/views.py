@@ -17,7 +17,7 @@ class ApplyCouponView(APIView):
         serializer.is_valid(raise_exception=True)
         code = serializer.validated_data["code"]
 
-        cart, _ = Cart.objects.get_or_create(user=request.user)
+        cart, _ = Cart.objects.prefetch_related("items__variant__product").get_or_create(user=request.user)
         coupon = Coupon.objects.filter(code=code).first()
         if not coupon:
             return Response({"detail": "Invalid coupon code."}, status=status.HTTP_400_BAD_REQUEST)

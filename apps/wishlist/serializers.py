@@ -19,7 +19,12 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         fields = ["id", "product_id", "product_name", "product_slug", "base_price", "primary_image", "added_at"]
 
     def get_primary_image(self, obj):
-        img = obj.product.images.filter(is_primary=True).first() or obj.product.images.first()
+        # Phase 20 — relies on the view prefetching product__images; using
+        # obj.product.images.all() here reads that cache instead of issuing
+        # a fresh query per wishlist item.
+        images = list(obj.product.images.all())
+        primary = next((img for img in images if img.is_primary), None)
+        img = primary or (images[0] if images else None)
         return img.image.url if img else None
 
     def validate(self, attrs):

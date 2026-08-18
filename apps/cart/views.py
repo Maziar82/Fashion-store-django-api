@@ -6,6 +6,19 @@ from .models import Cart, CartItem
 from .serializers import CartSerializer
 
 
+def _serialize_cart(cart):
+    """
+    Phase 20 — re-fetch the cart with items/variant/product prefetched right
+    before serialization, so CartSerializer (which touches item.variant.price,
+    item.variant.product.name, etc. for every item) issues a constant number
+    of queries instead of 2 extra queries per line item (N+1).
+    """
+    cart = Cart.objects.select_related("coupon").prefetch_related(
+        "items__variant__product"
+    ).get(pk=cart.pk)
+    return CartSerializer(cart).data
+
+
 class CartDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -15,7 +28,7 @@ class CartDetailView(APIView):
 
     def get(self, request):
         cart = self.get_cart(request)
-        return Response(CartSerializer(cart).data)
+        return Response(_serialize_cart(cart))
 
 
 class CartItemAddView(APIView):
@@ -34,7 +47,7 @@ class CartItemAddView(APIView):
         if not created:
             item.quantity += quantity
             item.save(update_fields=["quantity"])
-        return Response(CartSerializer(cart).data, status=status.HTTP_201_CREATED)
+        return Response(_serialize_cart(cart), status=status.HTTP_201_CREATED)
 
 
 class CartItemUpdateView(APIView):
@@ -49,7 +62,7 @@ class CartItemUpdateView(APIView):
             return Response({"detail": "Quantity must be at least 1."}, status=status.HTTP_400_BAD_REQUEST)
         item.quantity = quantity
         item.save(update_fields=["quantity"])
-        return Response(CartSerializer(item.cart).data)
+        return Response(_serialize_cart(item.cart))
 
     def delete(self, request, pk):
         item = CartItem.objects.filter(pk=pk, cart__user=request.user).first()
@@ -57,7 +70,7 @@ class CartItemUpdateView(APIView):
             return Response(status=status.HTTP_404_NOT_FOUND)
         cart = item.cart
         item.delete()
-        return Response(CartSerializer(cart).data)
+        return Response(_serialize_cart(cart))
 
 
 class CartClearView(APIView):
@@ -68,4 +81,4 @@ class CartClearView(APIView):
         cart.items.all().delete()
         cart.coupon = None
         cart.save(update_fields=["coupon"])
-        return Response(CartSerializer(cart).data)
+        return Response(_serialize_cart(cart))

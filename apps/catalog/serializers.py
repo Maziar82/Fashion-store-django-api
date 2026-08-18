@@ -47,7 +47,12 @@ class ProductListSerializer(serializers.ModelSerializer):
         ]
 
     def get_primary_image(self, obj):
-        img = obj.images.filter(is_primary=True).first() or obj.images.first()
+        # Phase 20 — use the already-prefetched images (obj.images.all() hits
+        # the prefetch cache); calling .filter() here would bypass it and
+        # issue a fresh query per product, reintroducing N+1.
+        images = list(obj.images.all())
+        primary = next((img for img in images if img.is_primary), None)
+        img = primary or (images[0] if images else None)
         return img.image.url if img else None
 
 

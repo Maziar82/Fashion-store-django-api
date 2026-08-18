@@ -23,22 +23,43 @@ future sessions so nothing gets rebuilt or skipped.
 - [x] Phase 21 — Swagger/OpenAPI (drf-spectacular wired, /api/docs/)
 - [x] Phase 22 — Docker (Dockerfile + docker-compose: db/redis/web/celery)
 - [x] Phase 23 — CI/CD (GitHub Actions: lint, migrate, test+coverage, build)
-- [x] Phase 28 (partial) — README
+- [x] Phase 9 — Wishlist (add/remove/list, unique constraint prevents duplicates, tested)
+- [x] Phase 18 — Integration test walking register → login → browse → cart →
+      checkout → payment → order (tests/test_integration_journey.py)
+- [x] Phase 19 — Security review: CORS (django-cors-headers, allow-listed
+      origins), rate limiting (DRF throttling — 10/min on auth endpoints,
+      global anon/user caps), upload validation (size cap + content-type +
+      real-image verification via Pillow), fixed a real bug where JWT
+      BLACKLIST_AFTER_ROTATION was on but the required token_blacklist app
+      was never installed (refresh tokens weren't actually being revoked),
+      SECRET_KEY guard (refuses to boot with the dev placeholder if DEBUG=False),
+      CSRF_TRUSTED_ORIGINS, explicit X_FRAME_OPTIONS, object/role permissions
+      re-verified with tests (non-staff blocked from writing to catalog)
+- [x] Phase 17 — Full test coverage: accounts (register/login/me/address
+      ownership), catalog (search/filter/ordering/pagination/draft-exclusion),
+      cart (add/update/remove/clear/server-side pricing), promotions
+      (discount calc, expiry, minimum order, invalid code via API)
+- [x] Phase 20 — DB optimization: found and fixed two real N+1 bugs (cart
+      views weren't prefetching item→variant→product before serializing;
+      `get_primary_image` on Product/Wishlist serializers called
+      `.filter()` on a relation, which silently bypasses Django's
+      `prefetch_related` cache and re-queries per row). Added
+      `django_assert_max_num_queries` regression tests so this can't
+      silently regress again.
+- [x] Phase 28 — README polish: CI badge, architecture diagram, "what this
+      demonstrates" section for a reviewing employer, full setup/test
+      instructions
 
 ## Not started yet
-- [ ] Phase 9 — Wishlist
-- [ ] Phase 17 — Full test coverage (accounts, catalog, cart, coupons, permissions)
-- [ ] Phase 18 — Full integration test walking the entire user journey
-- [ ] Phase 19 — Security review (CORS, rate limiting, upload validation, secrets audit)
-- [ ] Phase 20 — DB optimization pass (indexes review, N+1 query audit)
 - [ ] Phase 24 — Actual production deployment (server, HTTPS, backups, logging)
 - [ ] Phase 25 — Load & stress testing
 - [ ] Phase 26 — Dedicated final bug-hunt pass
 - [ ] Phase 27 — Regression test suite tied to specific fixed bugs
-- [ ] Phase 28 — Full README polish (screenshots, DB diagram, setup walkthrough)
 - [ ] Phase 29 — Client delivery checklist walkthrough
 
 ## Known gaps / TODOs left in code
+- `CORS_ALLOWED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` default to `localhost:3000` —
+  update these to the real frontend domain(s) before deploying.
 - Email sending is stubbed (`apps/notifications/tasks.py`) — needs a real
   backend (SMTP/SES/etc.) wired to `EMAIL_*` settings.
 - Password reset endpoints return placeholder responses — token

@@ -3,7 +3,7 @@ import pytest
 
 from apps.accounts.models import Address
 from apps.cart.models import Cart, CartItem
-from apps.catalog.models import Brand, Category, Product, ProductVariant
+from apps.catalog.models import Category, Product, ProductVariant
 from apps.inventory.models import Inventory
 from apps.orders.models import Order
 from apps.orders.services import CheckoutError, checkout

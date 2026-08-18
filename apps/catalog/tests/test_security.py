@@ -1,6 +1,4 @@
 """Phase 19 — security review: permission enforcement and upload validation."""
-import io
-
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile

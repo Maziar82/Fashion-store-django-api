@@ -52,7 +52,7 @@ jobs:
         run: pip install -r requirements/dev.txt
 
       - name: Lint
-        run: flake8 apps config --max-line-length=120
+        run: flake8 apps config --max-line-length=120 --exclude=migrations
 
       - name: Run migrations
         run: python manage.py migrate

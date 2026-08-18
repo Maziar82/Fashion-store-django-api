@@ -2,7 +2,6 @@
 Phase 17 — inventory concurrency & correctness tests.
 """
 import pytest
-from django.utils import timezone
 
 from apps.catalog.models import Brand, Category, Product, ProductVariant
 from apps.inventory.models import Inventory

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -19,15 +20,21 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
     # TODO Phase 15/16: trigger email verification via Celery task on create.
 
 
 class LoginView(TokenObtainPairView):
     """Returns access/refresh JWT pair. See simplejwt config in settings."""
 
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"  # Phase 19 — brute-force protection on login attempts
+
 
 class RefreshView(TokenRefreshView):
-    pass
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
 
 class MeView(generics.RetrieveUpdateAPIView):
@@ -59,6 +66,8 @@ class AddressDetailView(AddressViewSetMixin, generics.RetrieveUpdateDestroyAPIVi
 
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
     def post(self, request):
         # TODO Phase 15/16: generate PasswordResetToken and send via Celery email task.
@@ -67,6 +76,8 @@ class PasswordResetRequestView(APIView):
 
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
     def post(self, request):
         # TODO: validate token, set new password, mark token used.

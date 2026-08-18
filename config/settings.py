@@ -12,6 +12,13 @@ SECRET_KEY = config("DJANGO_SECRET_KEY", default="unsafe-dev-key")
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 
+# Phase 19 — never allow the placeholder dev key to run with DEBUG off.
+if not DEBUG and SECRET_KEY == "unsafe-dev-key":
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY is unset while DEBUG=False. Set a real secret key "
+        "in the environment before running in production."
+    )
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -23,8 +30,10 @@ INSTALLED_APPS = [
     # Third-party
     "rest_framework",
     "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "drf_spectacular",
+    "corsheaders",
 
     # Local apps
     "apps.accounts",
@@ -41,6 +50,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -102,6 +112,24 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- CORS (Phase 19) — only these origins may call the API from a browser.
+# In production, set to your actual frontend domain(s); never use "*" with credentials.
+CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="http://localhost:3000", cast=Csv())
+CORS_ALLOW_CREDENTIALS = True
+
+# CSRF is only exercised by the Django admin (session-auth); the JWT-authenticated
+# API itself is stateless and exempt. Trust the same origins as CORS by default.
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="http://localhost:3000", cast=Csv())
+
+# Explicit even though XFrameOptionsMiddleware already defaults to DENY —
+# documents the clickjacking decision rather than relying on a Django default.
+X_FRAME_OPTIONS = "DENY"
+
+# --- Upload validation (Phase 19) — cap request/file size to prevent abuse.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024   # 5 MB per non-file field payload
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024   # 5 MB in-memory threshold
+MAX_UPLOAD_IMAGE_SIZE_BYTES = 5 * 1024 * 1024   # enforced in apps.catalog.validators
+
 # --- DRF ---
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -119,6 +147,17 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.notifications.exceptions.custom_exception_handler",
+    # Phase 19 — rate limiting: caps anonymous/authenticated abuse and brute-force attempts.
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "100/hour",
+        "user": "1000/hour",
+        "auth": "10/minute",  # login/register/password-reset — brute-force protection
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -128,12 +167,14 @@ SPECTACULAR_SETTINGS = {
 }
 
 # --- JWT ---
-from datetime import timedelta as _timedelta  # noqa
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=config("JWT_ACCESS_LIFETIME_MIN", default=15, cast=int)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=config("JWT_REFRESH_LIFETIME_DAYS", default=7, cast=int)),
     "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": True,
+    "BLACKLIST_AFTER_ROTATION": True,  # requires rest_framework_simplejwt.token_blacklist (installed above)
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+    "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 # --- Celery / Redis ---

@@ -3,6 +3,8 @@ import uuid
 from django.db import models
 from django.utils.text import slugify
 
+from .validators import validate_image_file
+
 
 class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -110,7 +112,7 @@ class ProductImage(models.Model):
     variant = models.ForeignKey(
         ProductVariant, on_delete=models.CASCADE, related_name="images", null=True, blank=True
     )
-    image = models.ImageField(upload_to="products/%Y/%m/")
+    image = models.ImageField(upload_to="products/%Y/%m/", validators=[validate_image_file])
     alt_text = models.CharField(max_length=255, blank=True)
     is_primary = models.BooleanField(default=False)
     ordering = models.PositiveSmallIntegerField(default=0)

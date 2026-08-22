@@ -34,6 +34,40 @@ class ProductVariantSerializer(serializers.ModelSerializer):
         return inv.quantity_available if inv else 0
 
 
+class ProductWriteSerializer(serializers.ModelSerializer):
+    """
+    Used for POST/PATCH from the admin panel. Kept separate from
+    ProductListSerializer, whose category/brand fields are intentionally
+    read-only (slug output for the storefront) — reusing it for writes
+    would silently drop category/brand on create.
+    """
+
+    class Meta:
+        model = Product
+        fields = [
+            "id", "name", "slug", "description", "category", "brand",
+            "base_price", "status",
+        ]
+        read_only_fields = ["id", "slug"]
+
+
+class ProductVariantWriteSerializer(serializers.ModelSerializer):
+    initial_stock = serializers.IntegerField(write_only=True, required=False, default=0, min_value=0)
+
+    class Meta:
+        model = ProductVariant
+        fields = ["id", "product", "sku", "size", "color", "price_override", "is_active", "initial_stock"]
+        read_only_fields = ["id"]
+
+    def create(self, validated_data):
+        from apps.inventory.models import Inventory
+
+        initial_stock = validated_data.pop("initial_stock", 0)
+        variant = super().create(validated_data)
+        Inventory.objects.create(variant=variant, quantity_on_hand=initial_stock)
+        return variant
+
+
 class ProductListSerializer(serializers.ModelSerializer):
     category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
     brand = serializers.SlugRelatedField(slug_field="slug", read_only=True)

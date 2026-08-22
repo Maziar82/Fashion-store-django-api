@@ -9,6 +9,8 @@ from .serializers import (
     CategorySerializer,
     ProductDetailSerializer,
     ProductListSerializer,
+    ProductVariantWriteSerializer,
+    ProductWriteSerializer,
 )
 
 
@@ -52,6 +54,8 @@ class ProductListView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_serializer_class(self):
+        if self.request.method == "POST":
+            return ProductWriteSerializer
         return ProductListSerializer
 
     def get_permissions(self):
@@ -72,3 +76,14 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
         if self.request.method in ("PUT", "PATCH", "DELETE"):
             return [IsStaffOrAdmin()]
         return super().get_permissions()
+
+
+class ProductVariantCreateView(generics.CreateAPIView):
+    """
+    Admin-panel endpoint: create a variant (size/color/SKU) for an existing
+    product, with an optional starting stock count. Full variant editing
+    and image uploads remain in the Django admin for now.
+    """
+
+    serializer_class = ProductVariantWriteSerializer
+    permission_classes = [IsStaffOrAdmin]

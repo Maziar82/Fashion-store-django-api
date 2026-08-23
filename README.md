@@ -165,6 +165,28 @@ committed — `.env` is gitignored.
   lookups read the prefetch cache instead of re-querying per row
   (`apps/cart/views.py::_serialize_cart`, `apps/catalog/serializers.py`).
 
+## Deployment (Railway)
+
+The backend is ready to deploy to [Railway](https://railway.app) (free
+tier) as-is — `Procfile`, `requirements.txt`, `.python-version`, WhiteNoise
+for static files, and `DATABASE_URL` support are already in place.
+
+1. Push this repo to GitHub (already done if you're reading this on GitHub).
+2. On Railway: **New Project → Deploy from GitHub repo** → select this repo.
+3. **New → Database → PostgreSQL** in the same project — Railway wires up
+   `DATABASE_URL` automatically.
+4. On the web service, set these environment variables:
+   - `DJANGO_SECRET_KEY` — a real generated key (see local setup below)
+   - `DJANGO_DEBUG=False`
+   - `DJANGO_ALLOWED_HOSTS` — your Railway domain, e.g. `yourapp.up.railway.app`
+   - `CORS_ALLOWED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` — your frontend's deployed
+     URL (e.g. `https://yourapp.vercel.app`)
+5. Deploy. The start command (`Procfile`) runs migrations, collects static
+   files, and starts Gunicorn automatically on every deploy.
+6. Create an admin user: Railway's dashboard → your service → **Shell** →
+   `python manage.py createsuperuser`, or run `python manage.py seed_data`
+   to populate demo products.
+
 ## License
 
 MIT (adjust as needed before publishing).

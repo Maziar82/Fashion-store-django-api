@@ -200,6 +200,12 @@ CELERY_TASK_SERIALIZER = "json"
 # --- Security (production hardening; tune per environment) ---
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
+    # Railway (and most PaaS hosts) terminate SSL at their edge and forward
+    # requests to the app over plain HTTP internally. Without this, Django
+    # never sees the request as secure and redirects to HTTPS on every
+    # request — including the one it just redirected to — causing an
+    # infinite redirect loop (ERR_TOO_MANY_REDIRECTS).
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
